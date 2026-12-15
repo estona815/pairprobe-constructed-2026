@@ -1,0 +1,210 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>PairProbe · Decimal conversations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c31;background:#f5f2e9;font:17px/1.5 system-ui}main{max-width:920px;margin:auto;padding:24px 5%}header,nav{display:flex;justify-content:space-between;align-items:center}header{border-bottom:2px solid;padding-bottom:12px}strong{font-size:23px;letter-spacing:-1px}h1{font:normal clamp(34px,5vw,56px)/1.05 Georgia;margin:20px 0}small{font:bold 13px monospace;letter-spacing:1px}section{background:white;padding:clamp(16px,4vw,36px);border-radius:16px;margin:20px 0;box-shadow:0 5px 0 #ded9cb}
+button{border:1px solid #285e57;background:white;color:#16493e;font:inherit;padding:10px 14px;border-radius:10px;cursor:pointer;min-height:46px}button:focus-visible{outline:4px solid #c14d12;outline-offset:2px}button:hover{background:#f9e4c4}nav{gap:16px;margin:22px 0}nav button{flex:1;color:white;background:#135348;font:550 clamp(28px,6vw,52px) monospace;padding:24px 0}nav button:hover{background:#226d60}#other{width:100%}summary{cursor:pointer;font-weight:650}li{margin-bottom:8px}p{margin:12px 0}#trail{font:15px/1.8 monospace}#note{color:#604414}#finish{background:#ffefcc;padding:16px;border-radius:12px}footer{font-size:14px;color:#526465;margin-top:20px}a{color:#18554e}h2{font:normal 28px Georgia} [hidden]{display:none}
+
+#editor{background:#e8e8dc;border-radius:12px;padding:14px}form,.extra{display:flex;flex-wrap:wrap;gap:10px}label,.extra button{flex:1}input{display:block;min-height:46px;font:20px monospace;padding:8px;width:100%;min-width:0;border:1px solid #647772;border-radius:8px}label{min-width:95px}form button{align-self:end}#error{color:#9c240e}#other{width:auto}#trail{overflow-wrap:anywhere}#bars{margin:16px 0}.scale{height:26px;background:#e3e7e5;position:relative;margin:4px 0 12px}.scale:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(10% - 1px),#fff calc(10% - 1px) 10%)}.scale i{display:block;height:100%;background:#135348}#bars strong{font:16px monospace}#bars p{font-size:14px}
+#contrast{background:#e6f3ee;padding:16px;border-radius:12px;margin:12px 0}
+#contrast label{min-width:88px;font-weight:650}
+#contrast input{margin:6px 0}
+#contrast button{background:#16493e;color:white}
+#feedback:not(:empty){margin-top:12px;padding:10px;background:white;border-radius:8px}
+input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo button{display:block;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere}#revision h2{font-size:1.1em}[hidden]{display:none!important}#probe{background:#e6f3ee;border-radius:14px;padding:16px}#probe nav{gap:10px}#verdict{padding:14px;border-left:5px solid #ae4b12;background:#fff3e8}#again{margin:10px 0}</style>
+<main><header><strong>PairProbe</strong><button id="reset">Start over</button></header>
+<p>Teacher-led practice · Ask for a choice before explaining the answer.</p>
+<details id="editor"><summary>Teacher setup · Choose a starting pair</summary>
+<p id="guide">Use one tenth-place number and one hundredth-place number in either order. Keep the zeros, as in 0.4 and 0.04. Applying a pair clears this round.</p>
+<form id="pair" autocomplete="off"><label>Left<input id="a" value="0.4" inputmode="decimal" aria-describedby="guide"></label><label>Right<input id="b" value="0.56" inputmode="decimal" aria-describedby="guide"></label><button>Use pair</button></form><div role="alert" id="error"></div></details>
+<section aria-live="polite"><small id="step"></small><h1 id="title" tabindex="-1"></h1>
+<div id="ask"><nav aria-label="Decimal choices"><button id="L"></button><button id="R"></button></nav><div class="extra"><button id="E">Equal</button><button id="other">Unsure / other</button></div></div>
+<div id="probe" hidden><p>Check the record before giving a hint. Which is greater, or are they equal?</p>
+<nav aria-label="Cross-check"><button id="pL"></button><button id="pR"></button></nav>
+<div class="extra"><button id="pE">Equal</button><button id="pU">Unsure / other</button></div></div>
+<div id="verdict" hidden tabindex="-1"></div><button hidden id="again">Repeat this check</button>
+<div id="lesson"><div id="finish" hidden></div><details id="contrast" hidden>
+<summary>Try a second pair</summary>
+<p>Which is greater? Say it first. Then write each number in hundredths.</p>
+<form id="units" autocomplete="off">
+<label><span id="u0"></span><input id="x0" inputmode="numeric" aria-describedby="feedback"> / 100</label>
+<label><span id="u1"></span><input id="x1" inputmode="numeric" aria-describedby="feedback"> / 100</label>
+<button>Check both</button>
+</form><div id="feedback" role="status"></div>
+</details><div id="bars"  hidden></div></div><p id="trail"></p></section>
+<details id="teacher"><summary>Teacher view · Why this pair?</summary><div id="revision" hidden><h2>Correct a recorded choice</h2>
+<p>Return to a pair to ask it again. Earlier choices stay. This choice, later questions and practice answers will clear. A new answer may lead to a different question.</p>
+<div id="returnTo"></div></div><p id="note"></p><ul id="pred"></ul>
+<p>The next card minimizes the largest group of rules still predicting the same answer. Ties follow the printed order. A guess can imitate any one of these rules.</p>
+<h2>Try the default lesson on paper</h2>
+<p>Start with 0.4 and 0.56. If the learner picks 0.56, keep 0.4 and replace 0.56 with 0.04. On the first card, choosing 0.4 instead fits the shorter-string script. Ask for a drawing before interpreting any answer.</p>
+<p>On the second card, 0.4 fits place value, 0.04 fits choosing more digits, and Equal fits comparing 4 with 04 as whole numbers. Ask what each digit counts. An unsure answer calls for a drawing. Never assign a label from a choice.</p>
+<p>For other openings, try 0.4 against 0.04. If place value and fewer digits still fit, use 0.4 against 0.56. Skip a card if all remaining rules agree or the pair has already been asked.</p>
+<p>Standard cards in order</p><ol id="bank"></ol></details>
+<footer>Offline classroom prototype · No names, scores or saved answers. Synthetic rules for discussion only. Inspired by <a href="https://www2.merga.net.au/documents/RP_Steinle_Stacey_1998.pdf">Steinle and Stacey’s decimal research</a>. Created with OpenAI Codex.</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const bank=[['4','56'],['4','36'],['4','03'],['7','82'],['8','25'],['6','02'],['4','04']];
+const names=['Compare place values','Choose more digits','Read digits as whole numbers','Choose fewer digits'];
+function predict(i,k){
+ const [a,b]=cards[i].map(x=>k===0?Number(x.padEnd(2,'0')):k===1?x.length:k===2?Number(x):-x.length);
+ return a===b?'E':a>b?'L':'R';
+}
+const show=(i,side)=>side==='E'?'Equal':'0.'+cards[i][side==='L'?0:1];
+let left,used,trail,id,cards,answers;
+const key=pair=>pair.slice().sort().join('/');
+function start(pair){
+ cards=[pair,...bank.filter(c=>key(c)!==key(pair))];
+ left=[0,1,2,3];id=0;used=[];trail=[];answers=[];
+ $('finish').textContent='';$('error').textContent='';$('editor').open=false;draw();
+}
+let extra=[];
+function clearErrors(){
+ for(const field of [$('x0'),$('x1')])field.removeAttribute('aria-invalid');
+ $('feedback').textContent='';
+}
+function clearUnits(){
+ clearErrors();
+ $('u0').textContent=$('u1').textContent='';$('contrast').open=false;$('contrast').hidden=true;
+ $('units').reset();$('feedback').textContent='';extra=[];
+}
+$('units').oninput=clearErrors;
+$('units').onsubmit=e=>{
+ e.preventDefault();
+ if(!extra.length)return;
+ const data=[$('x0').value.trim(),$('x1').value.trim()];
+ const tell=t=>$('feedback').textContent=t;
+ clearErrors();
+ const invalid=data.findIndex(x=>!/^\d{1,2}$/.test(x));
+ if(invalid!==-1){
+  $('x'+invalid).setAttribute('aria-invalid','true');
+  return tell('For 0.'+extra[invalid]+', enter a whole number from 0 to 99 using one or two digits.');
+ }
+ const target=extra.map(x=>Number(x.padEnd(2,'0')));
+ const bad=data.findIndex((x,i)=>Number(x)!==target[i]);
+ if(bad!==-1){
+  $('x'+bad).setAttribute('aria-invalid','true');
+  const part=extra[bad];
+  return tell('Look again at 0.'+part+'. '+(part.length===1?
+   'Each tenth contains ten hundredths. How many groups of ten do you have?':
+   'Count ten hundredths for each tenth, then add the hundredths digit.'));
+ }
+ tell('Both conversions match. '+target[0]+(target[0]>target[1]?' > ':' < ')+target[1]+', so 0.'+extra[Number(target[1]>target[0])]+' is greater. Explain how you knew.');
+};
+function reveal(){
+ const pair=cards[0];
+ const shorter=left.length===1 && left[0]===3;
+ const pool=shorter?[['5','62'],['8','91']]:[['7','68'],['5','49']];
+ const fresh=pool.find(x=>!used.some(i=>key(cards[i])===key(x)));
+ if(pair[0].length===2)fresh.reverse();
+ const otherPool=shorter?[['7','68'],['5','49']]:[['5','62'],['8','91']];
+ extra=otherPool.find(x=>!used.some(i=>key(cards[i])===key(x)));
+ if(pair[0].length===2)extra.reverse();
+ extra.forEach((x,i)=>$('u'+i).textContent='0.'+x+' =');
+ $('contrast').hidden=false;
+ const nums=fresh.map(x=>Number(x.padEnd(2,'0')));
+ const winner=nums[0]>nums[1]?0:1;
+ const hint=document.createElement('li');
+ hint.textContent='Follow-up key · '+nums[0]+' vs '+nums[1]+' hundredths. The greater value is 0.'+fresh[winner]+'.'+
+   (left.length===1 && left[0]!==0?' The remaining shortcut would choose 0.'+fresh[1-winner]+'. Ask for the units.':' Ask for a drawing and listen for the units.');
+ $('pred').append(hint);
+ const short=pair.find(x=>x.length===1);
+ const prompt=left.length===1?[
+ 'Explain how the two numbers compare using a common unit.',
+ 'Does adding a final zero to 0.'+short+' change its size? Show why.',
+ 'What units do the digits after each point count? Rename both in hundredths.',
+ 'Would the shorter decimal always be larger? Explain the opening pair using the strips below.'
+ ][left[0]]:'Show both numbers on equal strips. What does each small step mean?';
+ $('finish').textContent=prompt+' Then compare 0.'+fresh[0]+' and 0.'+fresh[1]+' in hundredths.';
+ const intro=document.createElement('p');intro.textContent='Opening pair · Each strip is one whole. Each section is a tenth.';$('bars').append(intro);
+ for(const x of pair){
+  const n=Number(x.padEnd(2,'0')),label=document.createElement('strong'),track=document.createElement('div'),fill=document.createElement('i');
+  label.textContent='0.'+x+' = '+n+' / 100';track.className='scale';fill.style.width=n+'%';track.append(fill);$('bars').append(label,track);
+ }
+}
+function score(i){return Math.max(...['L','R','E'].map(s=>left.filter(k=>predict(i,k)===s).length))}
+function revise(position){
+ const keep=answers.slice(0,position);
+ start(cards[0].slice());
+ for(const side of keep)choose(side);
+ $('title').focus();
+}
+const checks=[
+ [['3','30'],['2','20']], [['3','02'],['2','01']],
+ [['3','03'],['2','02']], [['3','42'],['2','31']]
+];
+let probe;
+function crossCheck(end){
+ probe=null;
+ $('verdict').textContent='';
+ $('verdict').hidden=$('again').hidden=$('probe').hidden=true;
+ $('lesson').hidden=false;
+ if(!end||left.length!==1)return;
+ probe=checks[left[0]].find(pair=>!used.some(i=>key(pair)===key(cards[i])));
+ $('lesson').hidden=true;
+ $('probe').hidden=false;
+ $('step').textContent='CHECK THE RECORD';
+ $('title').textContent='One more pair';
+ $('pL').textContent='0.'+probe[0];$('pR').textContent='0.'+probe[1];
+}
+function answerCheck(answer){
+ if(!probe||$('probe').hidden)return;
+ const expected=['E','R','E','L'][left[0]];
+ const label=x=>x==='E'?'Equal':x==='?'?'Unsure / other':$('p'+x).textContent;
+ const msg=answer==='?'?'Pause here. Ask for a drawing.':answer===expected?
+ 'Consistent so far. Ask for an explanation before drawing conclusions.':
+ 'Answers conflict. Check the record in Teacher view or ask what changed.';
+ $('probe').hidden=true;$('lesson').hidden=$('verdict').hidden=$('again').hidden=false;
+ $('teacher').open=false;
+ $('title').textContent='How did you decide?';$('step').textContent='DISCUSS';
+ $('verdict').textContent=msg+' Check: 0.'+probe.join(' vs 0.')+' → '+label(answer)+'. The earlier pattern predicted '+label(expected)+'. This prediction can be wrong.';
+ if(answer!==expected)$('note').textContent='Earlier choices only. The check did not confirm the pattern below. Revisit a choice before interpreting it.';
+ $('verdict').focus();
+}
+for(const x of 'LREU')$('p'+x).onclick=()=>answerCheck(x==='U'?'?':x);
+$('again').onclick=()=>draw(true);
+function draw(end=false){
+ $('returnTo').replaceChildren();
+ $('revision').hidden=!trail.length;
+ trail.forEach((line,i)=>{
+  const b=document.createElement('button');
+  b.type='button';b.textContent='Revisit '+(i+1)+' · '+line;
+  b.onclick=()=>revise(i);
+  $('returnTo').append(b);
+ });
+ clearUnits();
+ $('step').textContent=end?'DISCUSS':'PAIR 0'+(used.length+1);
+ $('title').textContent=end?'How did you decide?':'Which is greater, or are they equal?';
+ $('ask').hidden=end;$('finish').hidden=!end;
+ $('trail').textContent=trail.join('  ·  ');
+ $('teacher').open=false;$('bars').replaceChildren();$('bars').hidden=!end;
+ $('pred').replaceChildren();
+ for(const k of left){const li=document.createElement('li');li.textContent=names[k]+(end?'':' → '+show(id,predict(id,k)));$('pred').append(li)}
+ $('note').textContent=end?(left.length===1?'One of four scripts fits. A guess can also fit. Ask for a drawing and an explanation.':'No model assigned. Listen for a different strategy.'):(used.length||score(id)<left.length?'Largest remaining group after this question: '+score(id)+' of '+left.length:'All four rules predict the same choice here. A correct answer cannot distinguish them.');
+ if(!end){$('finish').textContent='';for(const side of ['L','R'])$(side).textContent=show(id,side)}
+ else reveal();
+ crossCheck(end);
+ if(used.length)$('title').focus();
+}
+function choose(side){
+ if($('ask').hidden)return;
+ answers.push(side);used.push(id);trail.push(show(id,'L')+' vs '+show(id,'R')+' → '+(side==='?'?'other':show(id,side)));
+ left=left.filter(k=>predict(id,k)===side);
+ if(left.length<2)return draw(true);
+ const next=cards.map((_,i)=>i).filter(i=>!used.includes(i)).sort((a,b)=>score(a)-score(b))[0];
+ if(next===undefined||score(next)===left.length)return draw(true);
+ id=next;draw();
+}
+function reset(){$('pair').reset();start(bank[0])}
+$('pair').onsubmit=e=>{
+ e.preventDefault();
+ const pair=[$('a').value,$('b').value].map(s=>s.trim().replace(',','.'));
+ if(!pair.every(s=>/^0[.][0-9]{1,2}$/.test(s))||pair[0].length===pair[1].length){
+  $('error').textContent='Enter 0.d and 0.dd in either order. The current round is unchanged.';return;
+ }
+ start(pair.map(s=>s.slice(2)));$('title').focus();
+};
+$('E').onclick=()=>choose('E');
+bank.forEach((pair,i)=>{const li=document.createElement('li');li.textContent='0.'+pair.join(' or 0.');$('bank').append(li)});
+$('L').onclick=()=>choose('L');$('R').onclick=()=>choose('R');$('other').onclick=()=>choose('?');$('reset').onclick=reset;reset();
+</script></html>
