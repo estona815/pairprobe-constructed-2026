@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>PairProbe · Two-card teacher lab</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f3ea;color:#183338;font:16px/1.5 system-ui;margin:auto;padding:clamp(14px,4vw,36px);max-width:980px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:2px solid;padding-bottom:12px;font-weight:700}
+a{color:#17584c}h1{font-size:clamp(29px,4vw,42px);letter-spacing:-.04em;line-height:1.12;margin:24px 0 12px}
+h2{font-size:20px;margin:0 0 10px}p{margin:8px 0 16px;max-width:78ch}
+section,details{padding:clamp(12px,2vw,20px);background:white;border:1px solid #ccd4ca;border-radius:14px;margin:14px 0}
+button,select{font:inherit;min-height:44px;border:1px solid #43655b;color:#123930;background:white;border-radius:9px;padding:8px;cursor:pointer;max-width:100%}
+button:hover{background:#f7e9cb}button[aria-pressed=true]{background:#134e42;color:white}
+:focus-visible{outline:3px solid #b15112;outline-offset:3px}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+fieldset{min-width:0;border:1px solid #b7ccbb;border-radius:12px;padding:12px}
+legend{font-weight:700}select{font-weight:650;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.actions button{flex:1}
+#result{border-left:4px solid #c76718;background:#fcf1d9;padding:12px;margin:12px 0}
+.line{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;gap:6px;padding:9px;border-bottom:1px solid #d8ded4;font-variant-numeric:tabular-nums}
+.line.match{background:#ddf4e8}.line b{font-size:15px}
+summary{cursor:pointer;font-weight:700}small{display:block;color:#455b57}
+@media(max-width:610px){#cards{grid-template-columns:1fr}.line{padding:8px 2px}.line b{font-size:14px}}
+</style>
+<header>PairProbe / Teacher lab <a href="index.html">Original activity</a></header>
+<main>
+<h1>Can one correct answer hide two strategies?</h1>
+<p>Ask whether 0.3 and 0.30 are equal. Two different rules say yes. Keep the first answer and try 0.3 against 0.04. Ask the learner what the 4 is worth.</p>
+<section>
+<div class="row"><h2>Record a fictional response</h2><button id="reset">Reset example</button></div>
+<div id="cards"></div>
+<p id="result" role="status"></p>
+<div class="line"><b>Prediction</b><b>Card 1</b><b>Card 2</b></div>
+<div id="pred"></div>
+<p id="why"></p>
+<small>Highlighted rows match all recorded answers. An unasked card does not filter the list. No responses are stored.</small>
+</section>
+<section><h2>Test every one-card option</h2>
+<p>Which rule could give an answer that none of the others would give? Count all 1,000 pairs with a tenth on the left and a hundredth on the right.</p>
+<label for="target">Rule to isolate</label> <select id="target"></select>
+<p id="counts" role="status"></p>
+<details open><summary>Why the count falls to zero for place value</summary>
+<p>If the tenth is larger, choosing fewer digits agrees. If the hundredth is larger, choosing more digits agrees. For equality, the hundredth has the same first digit and ends in zero. Reversing those digits gives the same score as the tenth. Every answer has a double.</p>
+</details></section>
+<details><summary>Rules, limits and credits</summary>
+<p>Place value compares hundredths. Two length rules always choose the longer or shorter string after the point. The whole-number rule reads 04 as 4. The extra reverse rule scores 0.ab as a + 10b and 0.a as a. For example, 0.04 scores 40. These scores illustrate a shortcut, not decimal values.</p>
+<p>This extension is separate from the four-rule activity. It uses deterministic fictional scripts. Agreement does not establish a student's reasoning. No students participated. Ask for an explanation or a drawing.</p>
+<p>Inspired by <a href="https://www2.merga.net.au/documents/RP_Steinle_Stacey_1998.pdf#page=2">Steinle and Stacey's discussion of decimal thinking</a>. The fifth script is a simplified illustration. OpenAI Codex generated the implementation, text and tests.</p></details>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const rules=['Place value','More digits','Whole numbers','Fewer digits','Reverse digits']
+const answers=[2,3],selects=[]
+const fmt=(v,n)=>'0.'+String(v).padStart(n,'0')
+function predict(a,b){
+ const left=[10*a,1,a,-1,a],right=[b,2,b,-2,10*(b%10)+Math.floor(b/10)]
+ return left.map((v,i)=>v===right[i]?2:v>right[i]?0:1)
+}
+function labels(a,b){return [fmt(a,1),fmt(b,2),'Equal','Unasked']}
+for(let i=0;i<2;i++){
+ const card=document.createElement('fieldset')
+ card.innerHTML='<legend>Card '+(i+1)+'</legend><div class="row"></div><div class="actions"></div>'
+ el('cards').append(card)
+ const pair=[]
+ for(let j=0;j<2;j++){
+  const s=document.createElement('select')
+  s.setAttribute('aria-label','Card '+(i+1)+(j?' hundredths':' tenths'))
+  for(let n=0;n<10**(j+1);n++)s.add(new Option(fmt(n,j+1),n))
+  s.onchange=()=>{answers[i]=3;draw()}
+  card.querySelector('.row').append(s)
+  pair.push(s)
+ }
+ selects.push(pair)
+ for(let k=0;k<4;k++){
+  const button=document.createElement('button')
+  button.onclick=()=>{answers[i]=k;draw()}
+  card.querySelector('.actions').append(button)
+ }
+}
+function draw(){
+ const pairs=selects.map(row=>row.map(s=>Number(s.value)))
+ const predictions=pairs.map(pair=>predict(...pair))
+ const names=pairs.map(pair=>labels(...pair))
+ document.querySelectorAll('.actions').forEach((group,i)=>Array.from(group.children).forEach((btn,j)=>{
+   btn.textContent=names[i][j];btn.setAttribute('aria-pressed',String(j===answers[i]))
+ }))
+ const matches=[]
+ el('pred').replaceChildren(...rules.map((rule,k)=>{
+   const match=answers.every((answer,i)=>answer===3||predictions[i][k]===answer)
+   if(match)matches.push(rule)
+   const row=document.createElement('div')
+   row.className='line'+(match?' match':'')
+   row.innerHTML='<b>'+rule+'</b>'+names.map((ns,i)=>'<span>'+ns[predictions[i][k]]+'</span>').join('')
+   return row
+ }))
+ el('result').textContent=matches.length?matches.length+' of 5 fit · '+matches.join(', '):'No rule fits both records. Check the taps and ask how the learner decided.'
+ const [a,b]=pairs[1]
+ el('why').textContent='Card 2 · Place value compares '+10*a+' and '+b+' hundredths. The reverse shortcut compares '+a+' and '+(10*(b%10)+Math.floor(b/10))+'.'
+}
+function count(){
+ const k=Number(el('target').value)
+ const totals=[4,5].map(n=>{
+  if(k>=n)return 'outside the original set'
+  let total=0
+  for(let a=0;a<10;a++)for(let b=0;b<100;b++){
+   const votes=predict(a,b).slice(0,n)
+   if(votes.filter(v=>v===votes[k]).length===1)total++
+  }
+  return total+' of 1,000'
+ })
+ el('counts').textContent='Four rules · '+totals[0]+'. Five rules · '+totals[1]+'.'
+}
+rules.forEach((rule,i)=>el('target').add(new Option(rule,i)))
+el('target').onchange=count
+el('reset').onclick=()=>{
+ selects.flat().forEach((s,i)=>s.value=[3,30,3,4][i])
+ answers.splice(0,2,2,3);el('target').value=0;count();draw()
+}
+el('reset').click()
+</script></html>
