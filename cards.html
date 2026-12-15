@@ -21,6 +21,13 @@ legend{font-weight:700}select{font-weight:650;font-variant-numeric:tabular-nums}
 .line.match{background:#ddf4e8}.line b{font-size:15px}
 summary{cursor:pointer;font-weight:700}small{display:block;color:#455b57}
 @media(max-width:610px){#cards{grid-template-columns:1fr}.line{padding:8px 2px}.line b{font-size:14px}}
+#design{border-top:5px solid #17584c}
+#patterns{font-weight:700;font-size:18px}
+#overlap{background:#fcf1d9;border-left:4px solid #c76718;padding:12px}
+#overlap.clear{background:#ddf4e8;border-color:#134e42}
+#replace{background:#134e42;color:white;font-weight:650;padding:10px 14px}
+#replace:hover{background:#216653}
+#design small{margin-top:12px}
 </style>
 <header>PairProbe / Teacher lab <a href="index.html">Original activity</a></header>
 <main>
@@ -34,6 +41,15 @@ summary{cursor:pointer;font-weight:700}small{display:block;color:#455b57}
 <div id="pred"></div>
 <p id="why"></p>
 <small>Highlighted rows match all recorded answers. An unasked card does not filter the list. No responses are stored.</small>
+</section>
+<section id="design">
+<h2>Could a different second question tell you more?</h2>
+<p>Before asking either card, compare the five rows above. Rules giving the same two answers are still hard to tell apart. This check uses every rule, even the unhighlighted ones.</p>
+<div aria-live="polite"><p id="patterns"></p><p id="overlap"></p><p id="options"></p></div>
+<button id="replace" type="button"></button>
+<small id="effect">Replacing Card 2 clears its answer. Card 1 stays as recorded.</small>
+<details><summary>How the second card is chosen</summary><p>Hold Card 1 fixed. Test each of the 999 other pairs. Prefer the most distinct answer patterns, then keep the current second card’s tenth if possible, then minimize the change in hundredths. Resolve any remaining tie in numerical order.</p>
+<p>Among 499,500 unordered sets of two different cards, only 414 distinguish all five scripts. For 945 of the 1,000 choices of Card 1, even the best second card leaves at least two scripts together. These counts describe a fixed library of questions. A learner can switch strategies, guess or be recorded incorrectly.</p></details>
 </section>
 <section><h2>Test every one-card option</h2>
 <p>Which rule could give an answer that none of the others would give? Count all 1,000 pairs with a tenth on the left and a hundredth on the right.</p>
@@ -77,8 +93,51 @@ for(let i=0;i<2;i++){
   card.querySelector('.actions').append(button)
  }
 }
+const library=Array.from({length:1000},(_,id)=>predict(Math.floor(id/100),id%100))
+function groups(first,second){
+ const sets=new Map()
+ first.forEach((v,i)=>{
+  const key=3*v+second[i]
+  if(!sets.has(key))sets.set(key,[])
+  sets.get(key).push(rules[i])
+ })
+ return [...sets.values()]
+}
+function design(first,second){
+ const a=library[first],rows=groups(a,library[second])
+ let best=0,count=0,pick=-1,cost=Infinity
+ for(let id=0;id<1000;id++){
+  if(id===first)continue
+  const score=groups(a,library[id]).length
+  if(score<best)continue
+  if(score>best){best=score;count=0;cost=Infinity}
+  count++
+  const penalty=(Math.floor(id/100)===Math.floor(second/100)?0:100)+Math.abs(id%100-second%100)
+  if(penalty<cost){pick=id;cost=penalty}
+ }
+ return {best,count,pick,rows}
+}
+function showDesign(pairs){
+ const [first,second]=pairs.map(([x,y])=>100*x+y)
+ const {best,count,pick,rows}=design(first,second)
+ const same=rows.filter(r=>r.length>1)
+ el('patterns').textContent=rows.length+' distinct answer patterns across five rules'
+ el('overlap').className=same.length?'':'clear'
+ el('overlap').textContent=same.length?'Still together · '+same.map(r=>r.join(' and ')).join(' / '):'Each script gives a different answer pair. A single wrong tap could still imitate another script.'
+ el('options').textContent='Keeping Card 1, '+count+' of 999 alternatives reach the best possible count of '+best+'.'+(best<5?' No second card separates all five. Try changing Card 1.':'')
+ const btn=el('replace')
+ btn.hidden=el('effect').hidden=first!==second && best===rows.length
+ const x=Math.floor(pick/100),y=pick%100
+ btn.textContent='Try '+fmt(x,1)+' vs '+fmt(y,2)+' on Card 2'
+ btn.onclick=()=>{
+  selects[1][0].value=x;selects[1][1].value=y
+  answers[1]=3;draw()
+  selects[1][0].focus()
+ }
+}
 function draw(){
  const pairs=selects.map(row=>row.map(s=>Number(s.value)))
+ showDesign(pairs)
  const predictions=pairs.map(pair=>predict(...pair))
  const names=pairs.map(pair=>labels(...pair))
  document.querySelectorAll('.actions').forEach((group,i)=>Array.from(group.children).forEach((btn,j)=>{
