@@ -56,7 +56,9 @@ summary{cursor:pointer;font-weight:700}small{display:block;color:#455b57}
 #fixedGrid label{display:grid;gap:6px;background:#f6f3ea;padding:10px;border-radius:8px;font-weight:650}
 #fixedGrid select{width:100%}
 #fixedResult{display:block;padding:12px;border-left:4px solid #17584c;background:#e2f3e9;margin:14px 0}
-#fixedResult p{margin:4px 0}
+#fixedResult p{margin:4px 0;font-weight:700}
+#fixedResult p[data-card]{font-weight:400}
+#fixedResult p[data-card]+p:not([data-card]){border-top:1px solid #95bdaf;margin-top:12px;padding-top:10px}
 #eightPaper{display:none}
 @media print{
  body.longPaper main>#sheet{display:none!important}
@@ -141,11 +143,11 @@ Explain or draw how you decided.
 </details></section>
 <section id="fixed">
 <h2>What if you cannot ask a follow-up?</h2>
-<p>Try a paper activity with two extra comparisons fixed in advance. The example follows Place value, skips card 2 and records the other number on card 3. Compare what you can tell after seven and eight cards.</p>
+<p>Try a paper activity with two extra comparisons fixed in advance. The example follows Place value, skips card 2 and records the other number on card 3. Compare the two possible accounts after seven cards. Which one still fits after card 8?</p>
 <div class="row"><button id="sevenDemo">Replay the missing answer</button><button id="fixedBlank">Clear these eight</button><button id="printEight">Print eight blank cards</button></div>
 <div id="fixedGrid"></div>
 <output id="fixedResult" aria-live="polite" aria-atomic="true"></output>
-<small>Fictional answers only. Blank and Not sure are both treated as missing. One matching script cannot establish how a person thinks. Ask them to draw one comparison and explain it.</small>
+<small>Check any differences against the paper before changing a tap. A prediction is not a correction. Fictional answers only. Blank and Not sure are both treated as missing. One matching script cannot establish how a person thinks. Ask them to draw one comparison and explain it.</small>
 <details><summary>Why eight on paper?</summary>
 <p>Two scripts need four differences. Losing one card can erase one difference. If only two differences remain, taking one answer from each script leaves both within one mistake.</p>
 <p>Whenever Place value disagrees with Fewer digits, it agrees with Reverse digits in this format. So four cards must separate the first pair and four others must separate the second. The eight here give every pair of scripts at least four differences.</p>
@@ -409,6 +411,20 @@ function fixedReport(){
   const line=document.createElement('p')
   line.textContent='First '+n+' · '+(missing>1?missing+' missing. Leave at most one blank to compare.':(fits.length?fits.join(' or '):'No rule fits. Check the record.')+' · '+missing+' missing')
   out.append(line)
+  if(missing>1||!fits.length)continue
+  for(const name of fits){
+   const predicted=fixedCodes[rules.indexOf(name)]
+   const i=values.slice(0,n).findIndex((v,j)=>v!==3&&v!==predicted[j])
+   const note=document.createElement('p')
+   note.dataset.card=String(i+1)
+   note.dataset.rule=name
+   if(i<0)note.textContent=name+' agrees with every recorded answer.'
+   else{
+    const options=labels(...fixedPairs[i])
+    note.textContent=name+' differs on card '+(i+1)+' only. Recorded '+options[values[i]]+', predicted '+options[predicted[i]]+'.'
+   }
+   out.append(note)
+  }
  }
 }
 const fixedInputs=fixedPairs.map(([a,b],i)=>{
