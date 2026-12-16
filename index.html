@@ -36,7 +36,7 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 <div id="probe" hidden><p>Check the record before giving a hint. Which is greater, or are they equal?</p>
 <nav aria-label="Cross-check"><button id="pL"></button><button id="pR"></button></nav>
 <div class="extra"><button id="pE">Equal</button><button id="pU">Unsure / other</button></div></div>
-<div id="verdict" hidden tabindex="-1"></div><button hidden id="again">Repeat this check</button>
+<div id="verdict" hidden tabindex="-1"></div><button hidden id="again">Repeat this check</button><small id="repeatHint" hidden>Repeats keep earlier taps for this check. To correct a recording error, revisit the last choice in Teacher view and answer it again.</small>
 <div id="lesson"><div id="finish" hidden></div><details id="contrast" hidden>
 <summary>Try a second pair</summary>
 <p>Which is greater? Say it first. Then write each number in hundredths.</p>
@@ -52,7 +52,7 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 </div>
 <small>The lab opens its own example in a new tab. Your choices stay here.</small>
 <details id="teacher"><summary>Teacher view · Why this pair?</summary><div id="revision" hidden><h2>Correct a recorded choice</h2>
-<p>Return to a pair to ask it again. Earlier choices stay. This choice, later questions and practice answers will clear. A new answer may lead to a different question.</p>
+<p>Return to a pair to ask it again. Earlier choices stay. This choice, later questions, repeat counts and practice answers will clear. A new answer may lead to a different question.</p>
 <div id="returnTo"></div></div><p id="note"></p><ul id="pred"></ul>
 <p>The next card minimizes the largest group of rules still predicting the same answer. Ties follow the printed order. A guess can imitate any one of these rules.</p>
 <h2>Try the default lesson on paper</h2>
@@ -80,7 +80,10 @@ function predict(i,k){
 const show=(i,side)=>side==='E'?'Equal':'0.'+cards[i][side==='L'?0:1];
 let left,used,trail,id,cards,answers;
 const key=pair=>pair.slice().sort().join('/');
+// Keep only aggregate taps for this check. Revisiting a decision starts a new branch.
+let taps;
 function start(pair){
+ taps={L:0,R:0,E:0,'?':0};
  cards=[pair,...bank.filter(c=>key(c)!==key(pair))];
  left=[0,1,2,3];id=0;used=[];trail=[];answers=[];
  $('finish').textContent='';$('error').textContent='';$('editor').open=false;draw();
@@ -163,7 +166,7 @@ const checks=[
 let probe;
 function crossCheck(end){
  probe=null;
- $('verdict').textContent='';
+ $('verdict').textContent='';$('repeatHint').hidden=true;
  $('verdict').hidden=$('again').hidden=$('probe').hidden=true;
  $('lesson').hidden=false;
  if(!end||left.length!==1)return;
@@ -187,15 +190,21 @@ function answerCheck(answer){
  if(!probe||$('probe').hidden)return;
  const expected=['E','R','E','L'][left[0]];
  const label=x=>x==='E'?'Equal':x==='?'?'Unsure / other':$('p'+x).textContent;
- const msg=answer==='?'?'Pause here. Ask for a drawing.':answer===expected?
+ taps[answer]++;
+ const seen=Object.keys(taps).filter(k=>taps[k]);
+ const mixed=seen.length>1;
+ const counts=seen.map(k=>label(k)+' × '+taps[k]).join(' · ');
+ const msg=mixed?'Mixed responses on this check. Ask what changed before interpreting the pattern.':answer==='?'?'Pause here. Ask for a drawing.':answer===expected?
  'Consistent so far. Ask for an explanation before drawing conclusions.':
  'Answers conflict. Check the record in Teacher view or ask what changed.';
  $('probe').hidden=true;$('lesson').hidden=$('verdict').hidden=$('again').hidden=false;
  setPaper();
  $('teacher').open=false;
  $('title').textContent='How did you decide?';$('step').textContent='DISCUSS';
- $('verdict').textContent=msg+' Check: 0.'+probe.join(' vs 0.')+' → '+label(answer)+'. The earlier pattern predicted '+label(expected)+'. This prediction can be wrong.';
- if(answer!==expected)$('note').textContent='Earlier choices only. The check did not confirm the pattern below. Revisit a choice before interpreting it.';
+ $('verdict').textContent=msg+' Check: 0.'+probe.join(' vs 0.')+' → '+label(answer)+'. '+
+ (mixed?'Recorded taps: '+counts+'. ':'')+'The earlier pattern predicted '+label(expected)+'. This prediction can be wrong.';
+ if(mixed||answer!==expected)$('note').textContent='Earlier choices only. The check did not confirm the pattern below. Revisit a choice before interpreting it.';
+ $('repeatHint').hidden=false;
  $('verdict').focus();
 }
 for(const x of 'LREU')$('p'+x).onclick=()=>answerCheck(x==='U'?'?':x);
