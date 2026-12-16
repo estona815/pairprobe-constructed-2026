@@ -50,6 +50,20 @@ summary{cursor:pointer;font-weight:700}small{display:block;color:#455b57}
  body>:not(main),main>:not(#sheet){display:none!important}
  #sheet,#sheet[hidden]{display:block!important;margin:0;padding:0;border:0}
 }
+
+#fixed{border-top:5px solid #17584c}
+#fixedGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:16px 0}
+#fixedGrid label{display:grid;gap:6px;background:#f6f3ea;padding:10px;border-radius:8px;font-weight:650}
+#fixedGrid select{width:100%}
+#fixedResult{display:block;padding:12px;border-left:4px solid #17584c;background:#e2f3e9;margin:14px 0}
+#fixedResult p{margin:4px 0}
+#eightPaper{display:none}
+@media print{
+ body.longPaper main>#sheet{display:none!important}
+ body.longPaper main>#eightPaper{display:block!important;border:none;margin:0;padding:0}
+ #eightPaper article{display:flex;justify-content:space-between;border-bottom:1px solid #aaa;padding:10pt 0;break-inside:avoid}
+}
+
 </style>
 <header>PairProbe / Teacher lab <a href="index.html">Original activity</a></header>
 <main>
@@ -125,6 +139,25 @@ Explain or draw how you decided.
 <p>Fewer digits always picks the left number. To separate it from place value, at least three cards must have a correct tie or a larger right number. On those cards, reversing the hundredths digits always agrees with place value. The tens digit on the right is at least the left digit. Reversing preserves a tie when the units digit is zero and the tens match, and otherwise gives a larger score.</p>
 <p>So place value needs at least three other cards to differ from reversal. Six suffice here. Each pair of scripts differs on three or more of the displayed cards. This argument assumes fixed questions, one tenth on the left, one hundredth on the right and one stable script. It does not cover adaptive questioning or predict student behavior.</p>
 </details></section>
+<section id="fixed">
+<h2>What if you cannot ask a follow-up?</h2>
+<p>Try a paper activity with two extra comparisons fixed in advance. The example follows Place value, skips card 2 and records the other number on card 3. Compare what you can tell after seven and eight cards.</p>
+<div class="row"><button id="sevenDemo">Replay the missing answer</button><button id="fixedBlank">Clear these eight</button><button id="printEight">Print eight blank cards</button></div>
+<div id="fixedGrid"></div>
+<output id="fixedResult" aria-live="polite" aria-atomic="true"></output>
+<small>Fictional answers only. Blank and Not sure are both treated as missing. One matching script cannot establish how a person thinks. Ask them to draw one comparison and explain it.</small>
+<details><summary>Why eight on paper?</summary>
+<p>Two scripts need four differences. Losing one card can erase one difference. If only two differences remain, taking one answer from each script leaves both within one mistake.</p>
+<p>Whenever Place value disagrees with Fewer digits, it agrees with Reverse digits in this format. So four cards must separate the first pair and four others must separate the second. The eight here give every pair of scripts at least four differences.</p>
+<p>This applies to a fixed list with one decimal digit on the left and two on the right. It assumes one consistent rule, at most one missing card and at most one wrong tap. With more mistakes a different rule can appear to fit. If you can ask a follow-up, the six-card method above may take fewer questions.</p>
+</details>
+</section>
+<section id="eightPaper">
+<h2>PairProbe / Eight comparisons</h2>
+<p>Circle the larger number or circle Equal if they have the same value. You can also circle Not sure.</p>
+<div id="paperRows"></div>
+<p>Choose one pair. How did you decide? Draw or write your idea below.</p>
+</section>
 <details><summary>Rules, limits and credits</summary>
 <p>Place value compares hundredths. Two length rules always choose the longer or shorter string after the point. The whole-number rule reads 04 as 4. The extra reverse rule scores 0.ab as a + 10b and 0.a as a. For example, 0.04 scores 40. These scores illustrate a shortcut, not decimal values.</p>
 <p>This extension is separate from the four-rule activity. It uses deterministic fictional scripts. Agreement does not establish a student's reasoning. No students participated. Ask for an explanation or a drawing.</p>
@@ -361,5 +394,52 @@ function setTaps(n){
 el('scriptRule').onchange=()=>setTaps(0)
 ;['clean','mistake','twice'].forEach((id,n)=>el(id).onclick=()=>setTaps(n))
 el('reset').addEventListener('click',()=>{el('omit').value='4';el('scriptRule').value='0';setTaps(1)})
+const fixedPairs=[...six,[4,40],[4,4]]
+const fixedCodes=rules.map((_,k)=>fixedPairs.map(q=>predict(...q)[k]))
+function fixedFits(values,n){
+ return fixedCodes.flatMap((code,k)=>code.slice(0,n).filter((v,i)=>values[i]!==3&&values[i]!==v).length<=1?[rules[k]]:[])
+}
+function fixedReport(){
+ const values=fixedInputs.map(s=>+s.value)
+ const out=el('fixedResult')
+ out.replaceChildren()
+ for(const n of [7,8]){
+  const missing=values.slice(0,n).filter(a=>a===3).length
+  const fits=fixedFits(values,n)
+  const line=document.createElement('p')
+  line.textContent='First '+n+' · '+(missing>1?missing+' missing. Leave at most one blank to compare.':(fits.length?fits.join(' or '):'No rule fits. Check the record.')+' · '+missing+' missing')
+  out.append(line)
+ }
+}
+const fixedInputs=fixedPairs.map(([a,b],i)=>{
+ const options=labels(a,b).slice(0,3)
+ const name='Card '+(i+1)
+ const row=document.createElement('article')
+ for(const word of [name,...options,'Not sure']){
+  const item=document.createElement('span');item.textContent=word;row.append(item)
+ }
+ el('paperRows').append(row)
+ const field=document.createElement('label')
+ field.textContent=name+' · '+options.slice(0,2).join(' vs ')
+ const select=document.createElement('select')
+ select.autocomplete='off'
+ ;[...options,'Missing'].forEach((v,k)=>select.add(new Option(v,k)))
+ select.onchange=fixedReport
+ field.append(select);el('fixedGrid').append(field)
+ return select
+})
+function fixedDemo(blank){
+ fixedInputs.forEach((s,i)=>s.value=String(blank||i===1?3:i===2?1:fixedCodes[0][i]))
+ fixedReport()
+}
+el('sevenDemo').onclick=()=>fixedDemo(false)
+el('fixedBlank').onclick=()=>fixedDemo(true)
+el('reset').addEventListener('click',()=>fixedDemo(false))
+el('printEight').onclick=()=>{
+ document.body.classList.add('longPaper')
+ window.print()
+}
+window.addEventListener('afterprint',()=>document.body.classList.remove('longPaper'))
+
 el('reset').click()
 </script></html>
