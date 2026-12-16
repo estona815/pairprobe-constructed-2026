@@ -107,6 +107,10 @@ Explain or draw how you decided.
 <div class="row"><button id="clean">Use correct taps</button><button id="mistake">One wrong tap</button><button id="twice">Two wrong taps</button></div>
 <output id="diagnostic" aria-live="polite"></output>
 <small>The six-card check looks for a script within one changed answer. Two mistakes can make a different script look right. Ask the learner to explain, even when the match looks clear.</small>
+<h3>What if one answer is missing?</h3>
+<p>Start with Place value and One wrong tap. Hide card 4, then card 1. Which explanations survive? Your six answers stay intact.</p>
+<label>Ignore one answer<select id="omit"></select></label>
+<output id="possible" aria-live="polite"></output>
 <details><summary>Why six fixed questions?</summary>
 <p>To recover from one wrong tap, any two scripts must disagree on at least three questions. If they disagree twice, a record taking one answer from each is one tap from either script. A single disagreement is even easier to confuse.</p>
 <p>Fewer digits always picks the left number. To separate it from place value, at least three cards must have a correct tie or a larger right number. On those cards, reversing the hundredths digits always agrees with place value. The tens digit on the right is at least the left digit. Reversing preserves a tie when the units digit is zero and the tens match, and otherwise gives a larger score.</p>
@@ -253,6 +257,24 @@ const inputs=six.map(([a,b],i)=>{
  el('records').append(label)
  return field
 })
+six.forEach(([a,b],i)=>el('omit').add(new Option('Card '+(i+1)+' · '+labels(a,b).slice(0,2).join(' vs '),i+1)))
+el('omit').onchange=readTaps
+function showMissing(taps){
+ const hidden=+el('omit').value
+ const matches=[]
+ codes.forEach((row,k)=>{
+  const diff=row.flatMap((v,i)=>i+1!==hidden&&v!==taps[i]?[i+1]:[])
+  if(diff.length>1)return
+  const line=document.createElement('span')
+  line.textContent=rules[k]+(diff.length?' · disagrees on card '+diff[0]:' · matches all five')
+  matches.push(line)
+ })
+ const title=document.createElement('strong')
+ title.textContent='Ignoring card '+hidden+' · '+matches.length+' possible '+(matches.length===1?'rule':'rules')+' with at most one error'
+ const advice=document.createElement('span')
+ advice.textContent=matches.length>1?'Ask the missing question again. Have the learner explain their choice.':matches.length?'One rule fits these five taps. Ask how the learner decided.':'Check the record. The learner may also be using a different strategy.'
+ el('possible').replaceChildren(title,...matches,advice)
+}
 function readTaps(){
  const script=+el('scriptRule').value
  const taps=inputs.map(field=>+field.value)
@@ -267,6 +289,7 @@ function readTaps(){
  'First two, exact match · '+(rules[pair]||'No match'),
  'All six, allowing one error · '+(rules[near]||'No match'),
  near===script?'The six answers point back to the simulated rule.':near<0?'No script is within one tap. Review the record.':'Misleading match. The simulated rule was '+rules[script]+'.']
+ showMissing(taps)
  el('diagnostic').replaceChildren(...lines.map((text,i)=>{
   const tag=document.createElement(i===3?'strong':'span')
   tag.textContent=text
@@ -285,6 +308,6 @@ function setTaps(n){
 }
 el('scriptRule').onchange=()=>setTaps(0)
 ;['clean','mistake','twice'].forEach((id,n)=>el(id).onclick=()=>setTaps(n))
-el('reset').addEventListener('click',()=>{el('scriptRule').value='0';setTaps(1)})
+el('reset').addEventListener('click',()=>{el('omit').value='4';el('scriptRule').value='0';setTaps(1)})
 el('reset').click()
 </script></html>
