@@ -255,6 +255,8 @@ function answerCheck(answer){
  const counts=seen.map(k=>label(k)+' × '+taps[k]).join(' · ');
  const msg=mixed?'Mixed responses on this check. Ask what changed before interpreting the pattern.':answer==='?'?'Pause here. Ask for a drawing.':answer===expected?
  'Consistent so far. Ask for an explanation before drawing conclusions.':
+ taps[answer]>1?
+ 'The same answer still conflicts. Revisit an earlier choice or ask for a drawing. Only the first check has a one-tap analysis.':
  'Answers conflict. Check the record in Teacher view or ask what changed.';
  $('probe').hidden=true;$('lesson').hidden=$('verdict').hidden=$('again').hidden=false;
  setPaper();
