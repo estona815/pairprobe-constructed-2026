@@ -11,7 +11,21 @@ button{border:1px solid #285e57;background:white;color:#16493e;font:inherit;padd
 #contrast input{margin:6px 0}
 #contrast button{background:#16493e;color:white}
 #feedback:not(:empty){margin-top:12px;padding:10px;background:white;border-radius:8px}
-input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo button{display:block;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere}#revision h2{font-size:1.1em}[hidden]{display:none!important}#probe{background:#e6f3ee;border-radius:14px;padding:16px}#probe nav{gap:10px}#verdict{padding:14px;border-left:5px solid #ae4b12;background:#fff3e8}#again{margin:10px 0}</style>
+input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo button{display:block;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere}#revision h2{font-size:1.1em}[hidden]{display:none!important}#probe{background:#e6f3ee;border-radius:14px;padding:16px}#probe nav{gap:10px}#verdict{padding:14px;border-left:5px solid #ae4b12;background:#fff3e8}#again{margin:10px 0}
+#handout{display:none}
+#paper{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:20px 0 10px}
+#paper a{color:#17584c;font-weight:650;padding:10px 0}
+#paper button{font-size:16px;width:auto}
+@page{margin:18mm}
+@media print{
+ body{background:white;color:black;font:14pt/1.5 Arial,sans-serif}
+ body>main{display:none!important}
+ #handout{display:block}
+ #handout strong{display:inline-block;font-size:32pt;border:1px solid;padding:10pt 22pt;margin:12pt 20pt 12pt 0}
+ #handout h1{font:700 21pt Arial,sans-serif}
+ #writing{height:85mm;border:1px solid #888}
+}
+</style>
 <main><header><strong>PairProbe</strong><button id="reset">Start over</button></header>
 <p>Teacher-led practice · Ask for a choice before explaining the answer.</p>
 <details id="editor"><summary>Teacher setup · Choose a starting pair</summary>
@@ -32,6 +46,11 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 <button>Check both</button>
 </form><div id="feedback" role="status"></div>
 </details><div id="bars"  hidden></div></div><p id="trail"></p></section>
+<div id="paper">
+<button type="button" id="printPair">Print this question</button>
+<a href="cards.html" target="_blank" rel="noopener noreferrer">Teacher lab &amp; two-card worksheet ↗</a>
+</div>
+<small>The lab opens its own example in a new tab. Your choices stay here.</small>
 <details id="teacher"><summary>Teacher view · Why this pair?</summary><div id="revision" hidden><h2>Correct a recorded choice</h2>
 <p>Return to a pair to ask it again. Earlier choices stay. This choice, later questions and practice answers will clear. A new answer may lead to a different question.</p>
 <div id="returnTo"></div></div><p id="note"></p><ul id="pred"></ul>
@@ -42,6 +61,14 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 <p>For other openings, try 0.4 against 0.04. If place value and fewer digits still fit, use 0.4 against 0.56. Skip a card if all remaining rules agree or the pair has already been asked.</p>
 <p>Standard cards in order</p><ol id="bank"></ol></details>
 <footer>Offline classroom prototype · No names, scores or saved answers. Synthetic rules for discussion only. Inspired by <a href="https://www2.merga.net.au/documents/RP_Steinle_Stacey_1998.pdf">Steinle and Stacey’s decimal research</a>. Created with OpenAI Codex.</footer></main>
+<section id="handout">
+<h1>PairProbe / Compare decimals</h1>
+<p>Circle the greater number. If the numbers have the same value, circle Equal. You can also choose Unsure.</p>
+<strong id="firstValue"></strong> <strong id="secondValue"></strong>
+<p>Equal &nbsp; / &nbsp; Unsure</p>
+<p>Show how you decided. Write or draw below.</p>
+<div id="writing"></div>
+</section>
 <script>
 const $=id=>document.getElementById(id);
 const bank=[['4','56'],['4','36'],['4','03'],['7','82'],['8','25'],['6','02'],['4','04']];
@@ -147,6 +174,15 @@ function crossCheck(end){
  $('title').textContent='One more pair';
  $('pL').textContent='0.'+probe[0];$('pR').textContent='0.'+probe[1];
 }
+function setPaper(){
+ const review=$('ask').hidden&&$('probe').hidden
+ const pair=review?cards[0]:$('probe').hidden?cards[id]:probe
+ $('firstValue').textContent='0.'+pair[0]
+ $('secondValue').textContent='0.'+pair[1]
+ $('printPair').textContent=review?'Print opening question':$('probe').hidden?'Print this question':'Print check question'
+}
+$('printPair').onclick=()=>window.print()
+window.addEventListener('beforeprint',setPaper)
 function answerCheck(answer){
  if(!probe||$('probe').hidden)return;
  const expected=['E','R','E','L'][left[0]];
@@ -155,6 +191,7 @@ function answerCheck(answer){
  'Consistent so far. Ask for an explanation before drawing conclusions.':
  'Answers conflict. Check the record in Teacher view or ask what changed.';
  $('probe').hidden=true;$('lesson').hidden=$('verdict').hidden=$('again').hidden=false;
+ setPaper();
  $('teacher').open=false;
  $('title').textContent='How did you decide?';$('step').textContent='DISCUSS';
  $('verdict').textContent=msg+' Check: 0.'+probe.join(' vs 0.')+' → '+label(answer)+'. The earlier pattern predicted '+label(expected)+'. This prediction can be wrong.';
@@ -184,6 +221,7 @@ function draw(end=false){
  if(!end){$('finish').textContent='';for(const side of ['L','R'])$(side).textContent=show(id,side)}
  else reveal();
  crossCheck(end);
+ setPaper();
  if(used.length)$('title').focus();
 }
 function choose(side){
