@@ -16,11 +16,17 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 #paper{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:20px 0 10px}
 #paper a{color:#17584c;font-weight:650;padding:10px 0}
 #paper button{font-size:16px;width:auto}
+#holdPaper{display:none}
+#pending{background:#fff3cf;color:#392905;border-left:4px solid #996400;padding:12px;margin:12px 0}
+#pending p{margin:0 0 8px}
+#printPair:disabled{opacity:.6;cursor:not-allowed}
 @page{margin:18mm}
 @media print{
  body{background:white;color:black;font:14pt/1.5 Arial,sans-serif}
  body>main{display:none!important}
  #handout{display:block}
+ body.pending-pair #handout{display:none!important}
+ body.pending-pair #holdPaper{display:block}
  #handout strong{display:inline-block;font-size:32pt;border:1px solid;padding:10pt 22pt;margin:12pt 20pt 12pt 0}
  #handout h1{font:700 21pt Arial,sans-serif}
  #writing{height:85mm;border:1px solid #888}
@@ -31,6 +37,7 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 <details id="editor"><summary>Teacher setup · Choose a starting pair</summary>
 <p id="guide">Use one tenth-place number and one hundredth-place number in either order. Keep the zeros, as in 0.4 and 0.04. Applying a pair clears this round.</p>
 <form id="pair" autocomplete="off"><label>Left<input id="a" value="0.4" inputmode="decimal" aria-describedby="guide"></label><label>Right<input id="b" value="0.56" inputmode="decimal" aria-describedby="guide"></label><button>Use pair</button></form><div role="alert" id="error"></div></details>
+<div id="pending" hidden><p role="status">Printing paused. Choose Use pair in Teacher setup to start a new round, or restore the current pair to keep this round.</p><button id="restorePair" type="button">Restore current pair</button></div>
 <section aria-live="polite"><small id="step"></small><h1 id="title" tabindex="-1"></h1>
 <div id="ask"><nav aria-label="Decimal choices"><button id="L"></button><button id="R"></button></nav><div class="extra"><button id="E">Equal</button><button id="other">Unsure / other</button></div></div>
 <div id="probe" hidden><p>Check the record before giving a hint. Which is greater, or are they equal?</p>
@@ -61,6 +68,7 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 <p>For other openings, try 0.4 against 0.04. If place value and fewer digits still fit, use 0.4 against 0.56. Skip a card if all remaining rules agree or the pair has already been asked.</p>
 <p>Standard cards in order</p><ol id="bank"></ol></details>
 <footer>Offline classroom prototype · No names, scores or saved answers. Synthetic rules for discussion only. Inspired by <a href="https://www2.merga.net.au/documents/RP_Steinle_Stacey_1998.pdf">Steinle and Stacey’s decimal research</a>. Created with OpenAI Codex.</footer></main>
+<section id="holdPaper"><h1>Printing paused</h1><p>There are unapplied changes in Teacher setup. Choose Use pair or Restore current pair before printing.</p></section>
 <section id="handout">
 <h1>PairProbe / Compare decimals</h1>
 <p>Circle the greater number. If the numbers have the same value, circle Equal. You can also choose Unsure.</p>
@@ -177,7 +185,19 @@ function crossCheck(end){
  $('title').textContent='One more pair';
  $('pL').textContent='0.'+probe[0];$('pR').textContent='0.'+probe[1];
 }
+function syncDraft(){
+ const pending=['a','b'].some((name,i)=>$(name).value.trim().replace(',','.')!=='0.'+cards[0][i])
+ $('pending').hidden=!pending
+ $('printPair').disabled=pending
+ document.body.classList.toggle('pending-pair',pending)
+}
+$('pair').oninput=()=>{$('error').textContent='';syncDraft()}
+$('restorePair').onclick=()=>{
+ $('a').value='0.'+cards[0][0];$('b').value='0.'+cards[0][1]
+ $('error').textContent='';$('editor').open=false;syncDraft();$('title').focus()
+}
 function setPaper(){
+ syncDraft()
  const review=$('ask').hidden&&$('probe').hidden
  const pair=review?cards[0]:$('probe').hidden?cards[id]:probe
  $('firstValue').textContent='0.'+pair[0]
@@ -186,6 +206,7 @@ function setPaper(){
 }
 $('printPair').onclick=()=>window.print()
 window.addEventListener('beforeprint',setPaper)
+window.addEventListener('pageshow',()=>setTimeout(syncDraft,0))
 function answerCheck(answer){
  if(!probe||$('probe').hidden)return;
  const expected=['E','R','E','L'][left[0]];
