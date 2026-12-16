@@ -111,6 +111,15 @@ Explain or draw how you decided.
 <p>Start with Place value and One wrong tap. Hide card 4, then card 1. Which explanations survive? Your six answers stay intact.</p>
 <label>Ignore one answer<select id="omit"></select></label>
 <output id="possible" aria-live="polite"></output>
+<div id="extra" hidden style="border:1px solid #9caeaa;border-radius:10px;padding:14px;margin:16px 0">
+<h3 style="margin:0">Which new question separates the two rules?</h3>
+<p>Each rule already disagrees once. Keep the same one-error limit. Try a fresh comparison without changing the recorded answers.</p>
+<label>Question<select id="strategy" autocomplete="off"><option value="tailored">Choose for these two rules</option><option value="fixed">Always ask 0.0 vs 0.00</option></select></label>
+<p id="freshQ" style="font-weight:700"></p>
+<div class="row" id="alternatives" role="group" aria-labelledby="freshQ"></div>
+<output id="freshResult" aria-live="polite"></output>
+<small>These are fictional strategies. Ask for a drawing or explanation before interpreting the answer. A second mistake could suggest the wrong rule.</small>
+</div>
 <details><summary>Why six fixed questions?</summary>
 <p>To recover from one wrong tap, any two scripts must disagree on at least three questions. If they disagree twice, a record taking one answer from each is one tap from either script. A single disagreement is even easier to confuse.</p>
 <p>Fewer digits always picks the left number. To separate it from place value, at least three cards must have a correct tie or a larger right number. On those cards, reversing the hundredths digits always agrees with place value. The tens digit on the right is at least the left digit. Reversing preserves a tie when the units digit is zero and the tens match, and otherwise gives a larger score.</p>
@@ -259,21 +268,64 @@ const inputs=six.map(([a,b],i)=>{
 })
 six.forEach(([a,b],i)=>el('omit').add(new Option('Card '+(i+1)+' · '+labels(a,b).slice(0,2).join(' vs '),i+1)))
 el('omit').onchange=readTaps
+function freshQuestion(survivors){
+ const panel=el('extra'), menu=el('strategy'), answers=el('alternatives'), result=el('freshResult')
+ panel.hidden=survivors.length!==2
+ answers.replaceChildren()
+ result.textContent=''
+ menu.onchange=null
+ menu.value='tailored'
+ if(panel.hidden)return
+ const [u,v]=survivors
+ function display(){
+  const [a,b]=menu.value==='fixed'?[0,0]:predict(4,40)[u]!==predict(4,40)[v]?[4,40]:[4,4]
+  const choices=labels(a,b).slice(0,3),pred=predict(a,b)
+  el('freshQ').textContent='Which is greater, '+choices[0]+' or '+choices[1]+'?'
+  answers.replaceChildren()
+  result.textContent='Try a possible answer to see the two predictions.'
+  choices.forEach((word,i)=>{
+   const button=document.createElement('button')
+   button.type='button'
+   button.textContent=word
+   button.setAttribute('aria-pressed','false')
+   button.onclick=()=>{
+    for(const peer of answers.children){
+     peer.setAttribute('aria-pressed',String(peer===button))
+     peer.style.background=peer===button?'#134e42':'white'
+     peer.style.color=peer===button?'white':'#123930'
+    }
+    const kept=survivors.filter(k=>pred[k]===i)
+    const summary=document.createElement('strong')
+    summary.textContent=kept.length===2?'Both rules still fit.':kept.length?'Only '+rules[kept[0]]+' still fits.':'Neither rule fits. Review the record.'
+    result.replaceChildren(summary)
+    for(const k of survivors){
+     const row=document.createElement('span')
+     row.textContent=rules[k]+' predicts '+choices[pred[k]]+'.'
+     result.append(row)
+    }
+   }
+   answers.append(button)
+  })
+ }
+ menu.onchange=display
+ display()
+}
 function showMissing(taps){
  const hidden=+el('omit').value
- const matches=[]
+ const matches=[],survivors=[]
  codes.forEach((row,k)=>{
   const diff=row.flatMap((v,i)=>i+1!==hidden&&v!==taps[i]?[i+1]:[])
   if(diff.length>1)return
   const line=document.createElement('span')
   line.textContent=rules[k]+(diff.length?' · disagrees on card '+diff[0]:' · matches all five')
-  matches.push(line)
+  matches.push(line);survivors.push(k)
  })
  const title=document.createElement('strong')
  title.textContent='Ignoring card '+hidden+' · '+matches.length+' possible '+(matches.length===1?'rule':'rules')+' with at most one error'
  const advice=document.createElement('span')
- advice.textContent=matches.length>1?'Ask the missing question again. Have the learner explain their choice.':matches.length?'One rule fits these five taps. Ask how the learner decided.':'Check the record. The learner may also be using a different strategy.'
+ advice.textContent=matches.length>1?'Ask again or try the new comparison below.':matches.length?'One rule fits these five taps. Ask how the learner decided.':'Check the record. The learner may also be using a different strategy.'
  el('possible').replaceChildren(title,...matches,advice)
+ freshQuestion(survivors)
 }
 function readTaps(){
  const script=+el('scriptRule').value
