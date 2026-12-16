@@ -301,6 +301,21 @@ function choose(side){
  if(next===undefined||score(next)===left.length)return draw(true);
  id=next;draw();
 }
+// A new question can occupy the same pixels as the previous answer.
+// Native click counts can reset when the target changes. Keep keyboard clicks immediate.
+let lastAnswerPoint;
+document.addEventListener('click',event=>{
+ if(!event.detail){lastAnswerPoint=null;return}
+ const {clientX:x,clientY:y,timeStamp:t}=event;
+ const prev=lastAnswerPoint;
+ if(prev && Math.hypot(x-prev.x,y-prev.y)<=12 && (t-prev.t<350 || event.detail>1)){
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  lastAnswerPoint={x,y,t};
+  return;
+ }
+ lastAnswerPoint=event.target.closest('#ask button,#probe button')?{x,y,t}:null;
+},true);
 function reset(){$('pair').reset();start(bank[0])}
 $('pair').onsubmit=e=>{
  e.preventDefault();
