@@ -28,11 +28,42 @@ summary{cursor:pointer;font-weight:700}small{display:block;color:#455b57}
 #replace{background:#134e42;color:white;font-weight:650;padding:10px 14px}
 #replace:hover{background:#216653}
 #design small{margin-top:12px}
+
+#paperTools{margin:16px 0;justify-content:flex-start}
+#paperPrint{background:#134e42;color:white}
+#sheet{color:#111}
+#sheet article{margin-top:18px;border:1px solid;padding:14px;border-radius:10px;break-inside:avoid}
+#sheet strong{display:block;font-size:23px;word-spacing:12px;margin:10px 0;font-variant-numeric:tabular-nums}
+#sheet .space{height:38mm;border-bottom:1px dotted}
+@page{margin:16mm}
+@media print{
+ body{padding:0;background:white;max-width:none;font:12pt/1.4 Arial,sans-serif}
+ body>:not(main),main>:not(#sheet){display:none!important}
+ #sheet,#sheet[hidden]{display:block!important;margin:0;padding:0;border:0}
+}
 </style>
 <header>PairProbe / Teacher lab <a href="index.html">Original activity</a></header>
 <main>
 <h1>Can one correct answer hide two strategies?</h1>
 <p>Ask whether 0.3 and 0.30 are equal. Two different rules say yes. Keep the first answer and try 0.3 against 0.04. Ask the learner what the 4 is worth.</p>
+<div id="paperTools" class="row">
+<button id="paperToggle" aria-expanded="false" aria-controls="sheet">Preview blank worksheet</button>
+<button id="paperPrint">Print blank worksheet</button>
+</div>
+<section id="sheet" hidden>
+<h2>PairProbe / Compare decimals</h2>
+<p>Circle the larger number. If both have the same value, circle Equal. If you are unsure, circle Not sure.</p>
+<article><b>Card 1</b>
+<strong id="question1"></strong>
+<p>Equal &nbsp; / &nbsp; Not sure</p>
+Explain or draw how you decided.
+<div class="space"></div></article>
+<article><b>Card 2</b>
+<strong id="question2"></strong>
+<p>Equal &nbsp; / &nbsp; Not sure</p>
+Explain or draw how you decided.
+<div class="space"></div></article>
+</section>
 <section>
 <div class="row"><h2>Record a fictional response</h2><button id="reset">Reset example</button></div>
 <div id="cards"></div>
@@ -137,6 +168,7 @@ function showDesign(pairs){
 }
 function draw(){
  const pairs=selects.map(row=>row.map(s=>Number(s.value)))
+ pairs.forEach((pair,i)=>el('question'+(i+1)).textContent=labels(...pair).slice(0,2).join('   '))
  showDesign(pairs)
  const predictions=pairs.map(pair=>predict(...pair))
  const names=pairs.map(pair=>labels(...pair))
@@ -171,6 +203,13 @@ function count(){
 }
 rules.forEach((rule,i)=>el('target').add(new Option(rule,i)))
 el('target').onchange=count
+el('paperToggle').onclick=()=>{
+ const sheet=el('sheet'),button=el('paperToggle')
+ sheet.hidden=!sheet.hidden
+ button.setAttribute('aria-expanded',String(!sheet.hidden))
+ button.textContent=sheet.hidden?'Preview blank worksheet':'Hide blank worksheet'
+}
+el('paperPrint').onclick=()=>window.print()
 el('reset').onclick=()=>{
  selects.flat().forEach((s,i)=>s.value=[3,30,3,4][i])
  answers.splice(0,2,2,3);el('target').value=0;count();draw()
