@@ -58,7 +58,7 @@ input[aria-invalid=true]{outline:3px solid #a13920;outline-offset:1px}#returnTo 
 <a href="cards.html" target="_blank" rel="noopener noreferrer">Teacher lab &amp; two-card worksheet ↗</a>
 </div>
 <small>The lab opens its own example in a new tab. Your choices stay here.</small>
-<details id="teacher"><summary>Teacher view · Why this pair?</summary><div id="revision" hidden><h2>Correct a recorded choice</h2>
+<details id="teacher"><summary>Teacher view · Why this pair?</summary><div id="audit" hidden style="border-left:4px solid #94602a;padding:8px 14px;background:#fff8e5;overflow-wrap:anywhere"></div><div id="revision" hidden><h2>Correct a recorded choice</h2>
 <p>Return to a pair to ask it again. Earlier choices stay. This choice, later questions, repeat counts and practice answers will clear. A new answer may lead to a different question.</p>
 <div id="returnTo"></div></div><p id="note"></p><ul id="pred"></ul>
 <p>The next card minimizes the largest group of rules still predicting the same answer. Ties follow the printed order. A guess can imitate any one of these rules.</p>
@@ -82,7 +82,10 @@ const $=id=>document.getElementById(id);
 const bank=[['4','56'],['4','36'],['4','03'],['7','82'],['8','25'],['6','02'],['4','04']];
 const names=['Compare place values','Choose more digits','Read digits as whole numbers','Choose fewer digits'];
 function predict(i,k){
- const [a,b]=cards[i].map(x=>k===0?Number(x.padEnd(2,'0')):k===1?x.length:k===2?Number(x):-x.length);
+ return prediction(cards[i],k);
+}
+function prediction(pair,k){
+ const [a,b]=pair.map(x=>k===0?Number(x.padEnd(2,'0')):k===1?x.length:k===2?Number(x):-x.length);
  return a===b?'E':a>b?'L':'R';
 }
 const show=(i,side)=>side==='E'?'Equal':'0.'+cards[i][side==='L'?0:1];
@@ -173,6 +176,7 @@ const checks=[
 ];
 let probe;
 function crossCheck(end){
+ $('audit').hidden=true;$('audit').replaceChildren();
  probe=null;
  $('verdict').textContent='';$('repeatHint').hidden=true;
  $('verdict').hidden=$('again').hidden=$('probe').hidden=true;
@@ -207,11 +211,45 @@ function setPaper(){
 $('printPair').onclick=()=>window.print()
 window.addEventListener('beforeprint',setPaper)
 window.addEventListener('pageshow',()=>setTimeout(syncDraft,0))
+function oneDifference(pairs,record){
+ const alternatives=[];
+ for(let k=0;k<names.length;k++){
+  const mismatches=[];
+  pairs.forEach((pair,i)=>{
+   const side=prediction(pair,k);
+   if(side!==record[i])mismatches.push({i,side});
+  });
+  if(mismatches.length===1)alternatives.push({k,...mismatches[0]});
+ }
+ return alternatives;
+}
+function reviewConflict(answer){
+ const pairs=[...used.map(i=>cards[i]),probe];
+ const record=[...answers,answer];
+ const alternatives=oneDifference(pairs,record);
+ const audit=$('audit');
+ function add(tag,text){
+  const node=document.createElement(tag);
+  node.textContent=text;
+  audit.append(node);
+ }
+ const n=new Set(alternatives.map(x=>x.i)).size;
+ add('strong',n>1?'More than one tap could explain this conflict':'One tap stands out under these four rules');
+ add('p','Assume one steady rule and one recording error. Each line shows the only answer that disagrees with that rule on the questions actually asked.');
+ for(const {k,i,side} of alternatives){
+  const value=s=>s==='E'?'Equal':'0.'+pairs[i][s==='L'?0:1];
+  const tag=i===answers.length?'Check':'Pair '+(i+1);
+  add('p',tag+' · 0.'+pairs[i].join(' vs 0.')+' · '+names[k]+': recorded '+value(record[i])+', predicted '+value(side)+'.');
+ }
+ add('small','Ask what the learner said before revising. There may be no recording error. A different answer can change later questions.');
+ audit.hidden=false;
+}
 function answerCheck(answer){
  if(!probe||$('probe').hidden)return;
  const expected=['E','R','E','L'][left[0]];
  const label=x=>x==='E'?'Equal':x==='?'?'Unsure / other':$('p'+x).textContent;
  taps[answer]++;
+ if(answer!=='?' && answer!==expected && Object.values(taps).reduce((a,b)=>a+b,0)===1)reviewConflict(answer);
  const seen=Object.keys(taps).filter(k=>taps[k]);
  const mixed=seen.length>1;
  const counts=seen.map(k=>label(k)+' × '+taps[k]).join(' · ');
